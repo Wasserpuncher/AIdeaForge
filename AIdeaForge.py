@@ -8,10 +8,10 @@ import requests
 
 class AIdeaForge:
     def __init__(self, openai_key=None, github_token=None):
-        self.openai = openai
-        self.openai.api_key = openai_key or os.getenv('OPENAI_API_KEY')
-        if not self.openai.api_key:
+        api_key = openai_key or os.getenv('OPENAI_API_KEY')
+        if not api_key:
             raise ValueError("OpenAI API key is required")
+        self.openai = openai.OpenAI(api_key=api_key)
         
         self.github = Github(github_token or os.getenv('GITHUB_TOKEN'))
         if not github_token and not os.getenv('GITHUB_TOKEN'):
@@ -19,14 +19,14 @@ class AIdeaForge:
 
     def generate_idea(self, domain):
         try:
-            response = self.openai.Completion.create(
-                engine="text-davinci-002",
-                prompt=f"Generate an innovative software idea in the domain of {domain}",
-                max_tokens=100
+            response = self.openai.responses.create(
+                model=os.getenv("OPENAI_MODEL") or "gpt-4.1-mini",
+                input=f"Generate an innovative software idea in the domain of {domain}",
+                max_output_tokens=100
             )
-            return response.choices[0].text.strip()
-        except openai.error.OpenAIError as e:
-            print(f"An error occurred while generating idea: {e}")
+            return response.output_text.strip()
+        except openai.OpenAIError:
+            print("Idea generation failed. Check the API key, model and connection.")
             return None
 
     def analyze_github_trends(self, keyword):
